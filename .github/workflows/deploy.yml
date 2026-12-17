@@ -75,10 +75,15 @@ jobs:
 
       # GA4 is off unless the GA_MEASUREMENT_ID repository variable is set
       # (Settings → Secrets and variables → Actions → Variables), e.g. G-XXXXXXXXXX.
+      # The homepage's WhatsApp button and contact email work the same way:
+      # CONTACT_WHATSAPP (digits, e.g. 2010XXXXXXXX) and CONTACT_EMAIL; each is
+      # simply hidden until its variable is set (see frontend/src/config/contact.js).
       - name: Build frontend
         working-directory: frontend
         env:
           VITE_GA_MEASUREMENT_ID: ${{ vars.GA_MEASUREMENT_ID }}
+          VITE_CONTACT_WHATSAPP: ${{ vars.CONTACT_WHATSAPP }}
+          VITE_CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL }}
         run: npm run build
 
       # ── Backend ──────────────────────────────────────────────────────────

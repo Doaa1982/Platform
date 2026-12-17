@@ -28,7 +28,11 @@ vi.mock("../api/client", async (importOriginal) => {
   const failing = () => Promise.reject(Object.assign(new Error(SERVER_ENGLISH), { status: 404 }));
   return {
     ...(await importOriginal()),
-    getCommercialPlans: vi.fn(async () => []),
+    // Two plans, so the landing page's pricing section renders and is checked too.
+    getCommercialPlans: vi.fn(async () => [
+      { code: "solo-free", name: "Solo Free", monthlyPrice: 0, annualPrice: 0, currency: "EGP", learnerCapacityBase: 15, videoStorageGbBase: 2, aiCreditsIncluded: 0 },
+      { code: "solo-professional", name: "Solo Professional", monthlyPrice: 699, annualPrice: 6990, currency: "EGP", learnerCapacityBase: 300, videoStorageGbBase: 50, aiCreditsIncluded: 5000 },
+    ]),
     getSignupStatus: vi.fn(async () => ({ fullName: "Sara Ahmed", email: "sara@example.com", status: "UnderReview", headline: SERVER_ENGLISH, detail: SERVER_ENGLISH, submittedAt: "2026-09-28T10:00:00Z" })),
     getJoinRequestStatus: vi.fn(async () => ({ fullName: "Omar Hassan", email: "omar@example.com", status: "Submitted", headline: SERVER_ENGLISH, detail: SERVER_ENGLISH, submittedAt: "2026-09-28T10:00:00Z" })),
     previewInvitation: vi.fn(async () => ({ workspaceName: "Al Noor Academy", intendedRole: "Teacher", email: "sara@example.com", expiresAt: future, accountExists: false })),
@@ -39,7 +43,7 @@ vi.mock("../api/client", async (importOriginal) => {
 });
 
 import * as api from "../api/client";
-import { formatDate } from "../i18n/format";
+import { formatDate, money } from "../i18n/format";
 import LandingScreen from "./LandingScreen.jsx";
 import LoginScreen from "./LoginScreen.jsx";
 import AdminLogin from "./AdminLogin.jsx";
@@ -58,7 +62,7 @@ import NotFoundScreen from "./NotFoundScreen.jsx";
 // Dev-only demo credentials (shown under import.meta.env.DEV) and formatted dates are data too.
 const DATA = ["Sara Ahmed", "Omar Hassan", "sara@example.com", "omar@example.com", "Al Noor Academy", "Math for grade 8",
   "Bright Minds", "English", "العربية", "tutor@platform.com", "learner@platform.com", "admin@platform.com", "Test1234",
-  formatDate("en", "2026-09-28T10:00:00Z")];
+  formatDate("en", "2026-09-28T10:00:00Z"), money(0, "EGP"), money(699, "EGP")];
 
 function untranslated(container) {
   const leftovers = [];
@@ -66,7 +70,7 @@ function untranslated(container) {
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     if (node.parentElement?.closest("style, script")) continue;
     let rest = node.textContent;
-    rest = rest.replace(/⟦[\w.]+⟧/g, " ");
+    rest = rest.replace(/⟦[\w.-]+⟧/g, " ");
     for (const d of DATA) rest = rest.split(d).join(" ");
     rest = rest.replace(/[\s\d.,:;·•…()\-–—/!?%+*⁨⁩]/g, ""); // punctuation, digits, the required-field *
     if (rest && !/^[A-Z]$/.test(rest)) leftovers.push(node.textContent.trim()); // a single letter is a workspace's initial
@@ -74,7 +78,7 @@ function untranslated(container) {
   for (const el of container.querySelectorAll("[aria-label], [title], [placeholder], [alt]")) {
     for (const attr of ["aria-label", "title", "placeholder", "alt"]) {
       const v = el.getAttribute(attr);
-      if (v && !/^⟦[\w.]+⟧$/.test(v) && !DATA.includes(v)) leftovers.push(`${attr}="${v}"`);
+      if (v && !/^⟦[\w.-]+⟧$/.test(v) && !DATA.includes(v)) leftovers.push(`${attr}="${v}"`);
     }
   }
   return leftovers;
@@ -84,7 +88,7 @@ const noop = () => {};
 const baseAuth = { signIn: noop, signOut: noop, adoptSession: noop, selectWorkspace: noop, sessionExpired: false };
 
 const CASES = [
-  ["Landing", () => <LandingScreen onBecomeTutor={noop} onSignIn={noop} />],
+  ["Landing", () => <LandingScreen onBecomeTutor={noop} onSignIn={noop} />, {}, "landing.pricing.recommended"],
   ["Login", () => <LoginScreen side="teach" onBack={noop} onForgotPassword={noop} />],
   ["Login after session expired", () => <LoginScreen side="learn" onBack={noop} onForgotPassword={noop} />, { sessionExpired: true }],
   ["Admin sign in", () => <AdminLogin onBack={noop} />],
